@@ -1,0 +1,89 @@
+<!DOCTYPE html>
+<html>
+<head>
+    <title>Tulia Chat MVP</title>
+    <link rel="stylesheet" href="{{ url_for('static', filename='style.css') }}">
+</head>
+<body>
+    <h1>Tulia Chat 🌍✨</h1>
+
+    <!-- Username + Room Join -->
+    <div class="user-panel">
+        <input id="username" placeholder="Enter username">
+        <input id="room" placeholder="Enter room (e.g. General)">
+        <button onclick="joinRoom()">Join Room</button>
+    </div>
+
+    <!-- Create Room -->
+    <div class="create-panel">
+        <input id="newRoom" placeholder="New room name">
+        <button onclick="createRoom()">Create Room</button>
+    </div>
+
+    <!-- Room Lobby -->
+    <h2>Available Rooms</h2>
+    <div id="roomList" class="room-list"></div>
+
+    <!-- Chat Window -->
+    <h2>Chat Window</h2>
+    <ul id="messages"></ul>
+    <div class="chat-panel">
+        <input id="message" placeholder="Type a message...">
+        <button onclick="sendMessage()">Send</button>
+    </div>
+
+    <!-- SocketIO -->
+    <script src="https://cdn.socket.io/4.0.0/socket.io.min.js"></script>
+    <script>
+        const socket = io();
+        let username, room;
+
+        // Handle incoming messages
+        socket.on("message", function(msg) {
+            const li = document.createElement("li");
+            li.textContent = msg;
+            document.getElementById("messages").appendChild(li);
+            document.getElementById("messages").scrollTop = document.getElementById("messages").scrollHeight;
+        });
+
+        // Handle new room creation
+        socket.on("room_created", function(data) {
+            const div = document.createElement("div");
+            div.className = "room-card";
+            div.textContent = data.room;
+            div.onclick = () => {
+                room = data.room;
+                socket.emit("join", {username, room});
+            };
+            document.getElementById("roomList").appendChild(div);
+        });
+
+        // Handle errors
+        socket.on("error", function(data) {
+            alert(data.msg);
+        });
+
+        // Join room
+        function joinRoom() {
+            username = document.getElementById("username").value;
+            room = document.getElementById("room").value;
+            socket.emit("join", {username, room});
+        }
+
+        // Send message
+        function sendMessage() {
+            const text = document.getElementById("message").value;
+            socket.emit("send_message", {username, room, text});
+            document.getElementById("message").value = "";
+        }
+
+        // Create room
+        function createRoom() {
+            const room = document.getElementById("newRoom").value;
+            socket.emit("create_room", {room});
+            document.getElementById("newRoom").value = "";
+        }
+    </script>
+</body>
+</html>
+
